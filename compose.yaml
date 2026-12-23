@@ -27,6 +27,8 @@ services:
     worker:
         <<: *fabrique
         command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600"]
+        # L'image Apache s'arrête avec SIGWINCH, que le worker ignore ; SIGTERM le laisse finir la génération en cours.
+        stop_signal: SIGTERM
         stop_grace_period: 15m
         depends_on:
             web:

@@ -5,7 +5,7 @@ FROM php:8.4-apache-trixie
 
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends git unzip openssh-client rsync libicu-dev libpq-dev libzip-dev \
-    && docker-php-ext-install -j"$(nproc)" intl pdo_mysql pdo_pgsql zip \
+    && docker-php-ext-install -j"$(nproc)" intl pcntl pdo_mysql pdo_pgsql zip \
     && rm -rf /var/lib/apt/lists/*
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
