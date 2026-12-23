@@ -1,0 +1,2 @@
+# Fins de ligne Unix partout : les scripts tournent dans un conteneur Linux, même clonés sous Windows.
+* text=auto eol=lf

@@ -15,7 +15,30 @@ Interface web qui crée une application Symfony à partir d'un formulaire : gén
 En cas d'échec, la génération s'arrête et se reprend à l'étape concernée.
 Une fois l'application livrée, la fabrique ne la modifie plus : la suite appartient à ses développeurs.
 
-## Installation
+## Installation avec Docker
+
+La façon la plus simple, y compris sous Windows avec Docker Desktop (Compose 2.24 ou plus) :
+
+```bash
+git clone https://github.com/Nico2i/applications_factory.git
+cd applications_factory
+docker compose up -d --build
+docker compose logs web
+```
+
+L'interface est sur <http://localhost:8080>, accessible depuis ce poste uniquement. Le premier démarrage crée le compte `admin` ; son mot de passe est à la fin des journaux affichés par la dernière commande. Pour le changer :
+
+```bash
+docker compose exec -u www-data web sh -c 'set -a; . var/secrets.env; php bin/console app:user admin --admin'
+```
+
+Pour relier GitLab, créez un fichier `.env.docker` avec les variables décrites [plus bas](#relier-la-fabrique-à-gitlab), puis relancez `docker compose up -d`.
+
+La clé SSH à autoriser sur vos serveurs s'affiche avec `docker compose exec web cat var/ssh/id_ed25519.pub`. Le réglage `SSH_KEY_PATH` n'est pas à modifier.
+
+Depuis le conteneur, votre poste s'appelle `host.docker.internal`, et non `localhost`. Les données sont dans le volume `fabrique_var` : `docker compose down` les garde, `docker compose down -v` les efface définitivement. Pour un autre port, définissez `FABRIQUE_PORT`.
+
+## Installation sans Docker
 
 La fabrique tourne sous Linux (ou WSL sous Windows). Il lui faut :
 
@@ -70,7 +93,7 @@ La fabrique détient des accès SSH et des mots de passe de bases : réservez-la
 
 ## Relier la fabrique à GitLab
 
-Dans `.env.local` :
+Dans `.env.local`, ou `.env.docker` avec Docker :
 
 ```dotenv
 GITLAB_URL=https://gitlab.example.org

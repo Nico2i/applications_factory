@@ -1,0 +1,36 @@
+name: fabrique
+
+x-fabrique: &fabrique
+    image: applications-factory
+    restart: unless-stopped
+    volumes:
+        - var:/app/var
+    # GITLAB_URL, GITLAB_TOKEN, COMPOSER_VENDOR
+    env_file:
+        - path: .env.docker
+          required: false
+
+services:
+    web:
+        <<: *fabrique
+        build: .
+        # Accessible depuis ce poste uniquement.
+        ports:
+            - "127.0.0.1:${FABRIQUE_PORT:-8080}:80"
+        healthcheck:
+            test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/connexion') ? 0 : 1);"]
+            interval: 5s
+            timeout: 5s
+            start_period: 60s
+            retries: 12
+
+    worker:
+        <<: *fabrique
+        command: ["php", "bin/console", "messenger:consume", "async", "--time-limit=3600"]
+        stop_grace_period: 15m
+        depends_on:
+            web:
+                condition: service_healthy
+
+volumes:
+    var:
