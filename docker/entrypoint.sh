@@ -34,7 +34,8 @@ if [ "$1" = apache2-foreground ]; then
         password=$(php -r 'echo bin2hex(random_bytes(8));')
         printf %s "$password" | as_app php bin/console app:user admin --admin --password-stdin > /dev/null
         as_app touch var/.compte-initial
-        echo "Compte créé. Identifiant : admin   Mot de passe : $password"
+        # Sans accent : PowerShell 5.1 les lit mal, et cette ligne doit pouvoir y être cherchée.
+        echo "Compte initial. Identifiant : admin   Mot de passe : $password"
     fi
     exec "$@"
 fi

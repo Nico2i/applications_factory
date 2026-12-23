@@ -23,10 +23,21 @@ La façon la plus simple, y compris sous Windows avec Docker Desktop (Compose 2.
 git clone https://github.com/Nico2i/applications_factory.git
 cd applications_factory
 docker compose up -d --build
-docker compose logs web
 ```
 
-L'interface est sur <http://localhost:8080>, accessible depuis ce poste uniquement. Le premier démarrage crée le compte `admin` ; son mot de passe est à la fin des journaux affichés par la dernière commande. Pour le changer :
+L'interface est sur <http://localhost:8080>, accessible depuis ce poste uniquement. Le premier démarrage crée le compte `admin`. Son mot de passe s'affiche ainsi :
+
+```powershell
+# PowerShell
+docker compose logs web | Select-String "Mot de passe"
+```
+
+```bash
+# Linux, WSL
+docker compose logs web | grep "Mot de passe"
+```
+
+Pour le changer :
 
 ```bash
 docker compose exec -u www-data web sh -c 'set -a; . var/secrets.env; php bin/console app:user admin --admin'
