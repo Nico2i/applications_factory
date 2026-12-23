@@ -1,0 +1,66 @@
+{% autoescape false %}<?php
+
+namespace App\Security;
+
+{% if project.sso.value == 'oidc' %}
+use Drenso\OidcBundle\Model\OidcTokens;
+use Drenso\OidcBundle\Model\OidcUserData;
+use Drenso\OidcBundle\Security\UserProvider\OidcUserProviderInterface;
+{% endif %}
+use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
+use Symfony\Component\Security\Core\Exception\UserNotFoundException;
+use Symfony\Component\Security\Core\User\UserInterface;
+{% if project.sso.value == 'header' %}
+use Symfony\Component\Security\Core\User\UserProviderInterface;
+{% endif %}
+
+/**
+ * Point d'entrée pour attribuer des rôles : par défaut, chaque utilisateur reçoit ROLE_USER.
+ *
+{% if project.sso.value == 'oidc' %}
+ * @implements OidcUserProviderInterface<SsoUser>
+{% else %}
+ * @implements UserProviderInterface<SsoUser>
+{% endif %}
+ */
+final class SsoUserProvider implements {{ project.sso.value == 'oidc' ? 'OidcUserProviderInterface' : 'UserProviderInterface' }}
+{
+{% if project.sso.value == 'oidc' %}
+    /** @var array<string, SsoUser> */
+    private array $authenticated = [];
+
+    public function ensureUserExists(string $userIdentifier, OidcUserData $userData, OidcTokens $tokens): void
+    {
+        $this->authenticated[$userIdentifier] = new SsoUser(
+            $userIdentifier,
+            displayName: $userData->getFullName() ?: null,
+            email: $userData->getEmail() ?: null,
+        );
+    }
+
+    public function loadOidcUser(string $userIdentifier): UserInterface
+    {
+        return $this->authenticated[$userIdentifier] ?? $this->loadUserByIdentifier($userIdentifier);
+    }
+
+{% endif %}
+    public function loadUserByIdentifier(string $identifier): UserInterface
+    {
+        if ('' === $identifier) {
+            throw new UserNotFoundException();
+        }
+
+        return new SsoUser($identifier);
+    }
+
+    public function refreshUser(UserInterface $user): UserInterface
+    {
+        return $user instanceof SsoUser ? $user : throw new UnsupportedUserException();
+    }
+
+    public function supportsClass(string $class): bool
+    {
+        return SsoUser::class === $class;
+    }
+}
+{% endautoescape %}

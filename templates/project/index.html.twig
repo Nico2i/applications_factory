@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+{% block body %}
+<div class="head"><h1>Projets</h1><a class="btn primary" href="{{ path('project_new') }}">Nouveau projet</a></div>
+{% if projects %}
+<div class="panel scroll"><table>
+    <thead><tr><th>Projet</th><th>Symfony</th><th>Frontend</th><th>Serveurs</th><th>Dépôt</th><th>Génération</th></tr></thead>
+    <tbody>
+    {% for project in projects %}
+        {% set run = project.lastRun %}
+        <tr>
+            <td><a href="{{ path('project_show', {id: project.id}) }}">{{ project.name }}</a><br><code>{{ project.slug }}</code></td>
+            <td>{{ project.symfonyVersion }}</td>
+            <td>{{ project.frontend.label }}</td>
+            <td>{{ project.targets|map(t => t.server.name)|join(', ')|default('Aucun') }}</td>
+            <td>{% if project.gitlabUrl %}<a href="{{ project.gitlabUrl }}">GitLab</a>{% else %}{{ project.gitlabEnabled ? 'À créer' : 'Sans dépôt' }}{% endif %}</td>
+            <td>{% if run %}<span class="badge {{ run.status.value }}">{{ run.status.label }}</span>{% else %}<span class="badge">Brouillon</span>{% endif %}</td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% else %}
+<p class="empty">Aucun projet pour l'instant. Créez le premier : vous relirez sa configuration avant toute génération.</p>
+{% endif %}
+{% endblock %}

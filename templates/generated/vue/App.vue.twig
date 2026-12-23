@@ -1,0 +1,23 @@
+{% autoescape false %}<script setup>
+import { onMounted, ref } from 'vue';
+
+const title = {{ project.name|json_encode(constant('JSON_UNESCAPED_UNICODE'))|raw }};
+const status = ref('vérification…');
+
+onMounted(async () => {
+    try {
+        const response = await fetch('/health');
+        status.value = response.ok ? 'disponible' : 'en erreur';
+    } catch {
+        status.value = 'injoignable';
+    }
+});
+</script>
+
+<template>
+    <main>
+        <h1>{{ '{{' }} title }}</h1>
+        <p>Serveur {{ '{{' }} status }}. Modifiez assets/App.vue pour commencer.</p>
+    </main>
+</template>
+{% endautoescape %}

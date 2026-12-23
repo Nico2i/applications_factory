@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ project.name }}{% endblock %}
+{% set step_labels = {todo: 'À faire', running: 'En cours', done: 'Fait', failed: 'Échec'} %}
+{% macro post(route, id, label, class, confirm) %}
+<form method="post" action="{{ path(route, {id: id}) }}"{% if confirm %} data-confirm="{{ confirm }}"{% endif %}><input type="hidden" name="_token" value="{{ csrf_token('project') }}"><button class="btn {{ class }}">{{ label }}</button></form>
+{% endmacro %}
+{% block body %}
+<div class="head">
+    <h1>{{ project.name }}</h1>
+    <div class="actions">
+        {% if project.gitlabUrl %}<a class="btn" href="{{ project.gitlabUrl }}">Ouvrir dans GitLab</a>{% endif %}
+        {% if downloadable and run.status.isFinished %}<a class="btn" href="{{ path('project_download', {id: run.id}) }}">Télécharger le code</a>{% endif %}
+        {% if not project.isLocked %}<a class="btn" href="{{ path('project_edit', {id: project.id}) }}">Modifier</a>{% endif %}
+        {% if not run %}{{ _self.post('project_generate', project.id, 'Générer l\'application', 'primary') }}{% endif %}
+        {% if run and run.canResume %}{{ _self.post('project_resume', run.id, 'Reprendre à l\'étape en échec', 'primary') }}{% endif %}
+        {% if run and run.status.value == 'failed' %}{{ _self.post('project_generate', project.id, 'Tout recommencer', run.canResume ? '' : 'primary') }}{% endif %}
+        {% if stale %}{{ _self.post('project_abandon', run.id, 'Abandonner', 'danger') }}{% endif %}
+    </div>
+</div>
+{% if project.description %}<p class="lead">{{ project.description }}</p>{% endif %}
+
+<div class="split">
+<section class="panel">
+    <h2>Génération {% if run %}<span class="badge {{ run.status.value }}">{{ run.status.label }}</span>{% endif %}</h2>
+    {% if run and run.error %}<p class="flash error" role="alert">{{ run.error }}</p>{% endif %}
+    {% if run and run.status.value == 'pending' %}<p class="note">En attente du traitement de fond. Si rien ne démarre, vérifiez que la commande <code>messenger:consume async</code> tourne.</p>{% endif %}
+    {% if not run %}<p class="note">Voici ce qui sera fait, dans cet ordre. Rien n'est créé avant votre accord.</p>{% endif %}
+    <ol class="steps"{% if run and not run.status.isFinished %} data-poll="{{ path('project_run_status', {id: run.id}) }}" data-status="{{ run.status.value }}"{% endif %}>
+        {% for step in run ? run.steps : plan %}<li class="{{ step.status }}"><span>{{ step.label }}</span><em>{{ step_labels[step.status] }}</em></li>{% endfor %}
+    </ol>
+    {% if run %}<details{{ run.status.value != 'success' ? ' open' }}><summary>Journal</summary><pre id="log" tabindex="0">{{ log }}</pre></details>{% endif %}
+</section>
+
+<section class="panel">
+    <h2>Configuration</h2>
+    <dl>
+        <dt>Identifiant</dt><dd><code>{{ project.slug }}</code></dd>
+        <dt>Versions</dt><dd>Symfony {{ project.symfonyVersion }}, PHP {{ project.phpVersion }}</dd>
+        <dt>Dépôt</dt><dd>{{ project.gitlabEnabled ? project.gitlabGroup ~ '/' ~ project.slug ~ ' (' ~ (project.gitlabVisibility == 'private' ? 'privé' : 'interne') ~ ', branche ' ~ project.defaultBranch ~ ')' : 'Sans dépôt GitLab' }}</dd>
+        <dt>Frontend</dt><dd>{{ project.frontend.label }}</dd>
+        <dt>Authentification</dt><dd>{{ project.sso.label }}{% if project.sso.value == 'header' %} ({{ project.ssoHeader }}){% elseif project.sso.value == 'oidc' %}<br>{{ project.oidcPortalUrl }}, client {{ project.oidcClientId }}{% endif %}</dd>
+        <dt>Bundles</dt><dd>{{ project.bundles|map(b => b.name)|join(', ')|default('Aucun') }}</dd>
+        <dt>Options</dt><dd>{{ project.options|map(o => enum('App\\Enum\\ProjectOption').from(o).label)|join(', ')|default('Aucune') }}</dd>
+        {% if project.extraPackageList %}<dt>Autres paquets</dt><dd><code>{{ project.extraPackageList|join(', ') }}</code></dd>{% endif %}
+        <dt>Bases</dt><dd>{% for c in project.connections %}<div>{{ c.name }}, {{ c.environment.label|lower }} : {{ c.driver.label }} <code>{{ c.host ? c.host ~ '/' }}{{ c.databaseName }}</code></div>{% else %}Aucune{% endfor %}</dd>
+        <dt>Serveurs</dt><dd>{% for t in project.targets %}<div>{{ t.server }} : <code>{{ t.path }}</code>{% if t.url %}<br><a href="{{ t.url }}">{{ t.url }}</a>{% endif %}</div>{% else %}Aucun{% endfor %}</dd>
+        <dt>Créé</dt><dd>{{ project.createdAt|date }}{{ project.createdBy ? ' par ' ~ project.createdBy }}</dd>
+    </dl>
+    {{ _self.post('project_delete', project.id, 'Retirer de la fabrique', 'danger', 'Retirer « ' ~ project.name ~ ' » de la fabrique ? Le dépôt GitLab et les installations restent en place.') }}
+</section>
+</div>
+{% endblock %}

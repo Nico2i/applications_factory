@@ -1,0 +1,35 @@
+{% autoescape false %}security:
+    providers:
+        sso:
+            id: App\Security\SsoUserProvider
+
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js|assets|build)/
+            security: false
+        main:
+            lazy: true
+            provider: sso
+{% if project.sso.value == 'header' %}
+            # LemonLDAP transmet l'identifiant dans l'en-tête {{ project.ssoHeader }}.
+            remote_user:
+                provider: sso
+                user: HTTP_{{ project.ssoHeader|upper|replace({'-': '_'}) }}
+{% else %}
+            oidc:
+                login_path: login
+                check_path: /login_check
+                failure_path: /login_error
+                enable_end_session_listener: true
+            logout:
+                path: /logout
+{% endif %}
+
+    # Seule la première règle qui correspond s'applique.
+    access_control:
+        - { path: ^/health$, roles: PUBLIC_ACCESS }
+{% if project.sso.value == 'oidc' %}
+        - { path: ^/login(_check|_error)?$, roles: PUBLIC_ACCESS }
+{% endif %}
+        - { path: ^/, roles: ROLE_USER }
+{% endautoescape %}

@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ server.id ? server.name : 'Nouveau serveur' }}{% endblock %}
+{% block body %}
+<div class="head"><h1>{{ server.id ? 'Modifier le serveur' : 'Nouveau serveur' }}</h1></div>
+{{ form_start(form, {attr: {class: 'panel narrow'}}) }}
+    {{ form_errors(form) }}
+    <div class="grid">
+        {{ form_row(form.name) }}{{ form_row(form.environment) }}
+        {{ form_row(form.host) }}{{ form_row(form.sshPort) }}
+        {{ form_row(form.sshUser) }}{{ form_row(form.basePath) }}
+        {{ form_row(form.phpBinary) }}{{ form_row(form.webServer) }}
+        {{ form_row(form.webUser) }}
+    </div>
+    <div class="bar"><button class="btn primary">Enregistrer</button><a class="btn" href="{{ path('server_index') }}">Annuler</a></div>
+{{ form_end(form) }}
+{% endblock %}

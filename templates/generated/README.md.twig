@@ -1,0 +1,65 @@
+{% autoescape false %}# {{ project.name }}
+{% if project.description %}
+
+{{ project.description }}
+{% endif %}
+
+Application Symfony {{ project.symfonyVersion }}, PHP {{ project.phpVersion }}{% if project.frontend.value == 'vue' %}, VueJS 3{% endif %}.
+
+## Installation sur un poste de développement
+
+```bash
+composer install
+{% if project.frontend.value == 'vue' %}
+npm install
+npm run dev
+{% endif %}
+php -S 127.0.0.1:8000 -t public
+```
+{% if project.connectionDrivers|length %}
+
+Les accès aux bases se placent dans `.env.local`, qui n'est jamais commité :
+
+| Connexion | Type | Variable |
+|---|---|---|
+{% for name, driver in project.connectionDrivers %}
+| {{ name }} | {{ driver.label }} | `{{ name == 'default' ? 'DATABASE_URL' : 'DATABASE_' ~ name|upper ~ '_URL' }}` |
+{% endfor %}
+{% endif %}
+{% if project.sso.value == 'header' %}
+
+## Authentification LemonLDAP
+
+Le handler LemonLDAP protège le site et transmet l'identifiant dans l'en-tête `{{ project.ssoHeader }}`.
+L'application lui fait confiance : elle ne doit jamais être joignable sans passer par le handler.
+
+Sur un poste de développement, envoyez l'en-tête vous-même :
+
+```bash
+curl -H '{{ project.ssoHeader }}: mon.identifiant' http://127.0.0.1:8000/
+```
+
+Les rôles s'attribuent dans `src/Security/SsoUserProvider.php`.
+{% elseif project.sso.value == 'oidc' %}
+
+## Authentification LemonLDAP
+
+À déclarer dans LemonLDAP pour le client OpenID Connect `{{ project.oidcClientId }}` :
+
+- adresse de redirection : `https://<adresse de l'application>/login_check`
+- adresse de retour après déconnexion : `https://<adresse de l'application>/`
+
+Le secret se place dans `.env.local`, variable `OIDC_CLIENT_SECRET`.
+Les rôles s'attribuent dans `src/Security/SsoUserProvider.php`.
+{% endif %}
+{% if project.bundles|length %}
+
+## Bundles du département
+
+{% for bundle in project.bundles %}
+- {{ bundle.name }} (`{{ bundle.package }}`)
+{% endfor %}
+{% endif %}
+
+`GET /health` répond `{"status":"ok"}` et sert à la supervision.
+{% endautoescape %}

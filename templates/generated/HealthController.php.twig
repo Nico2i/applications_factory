@@ -1,0 +1,17 @@
+{% autoescape false %}<?php
+
+namespace App\Controller;
+
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class HealthController
+{
+    /** Sonde de supervision, accessible sans authentification. */
+    #[Route('/health', name: 'health', methods: ['GET'])]
+    public function __invoke(): JsonResponse
+    {
+        return new JsonResponse(['status' => 'ok']);
+    }
+}
+{% endautoescape %}

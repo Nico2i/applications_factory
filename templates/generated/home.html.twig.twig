@@ -1,0 +1,13 @@
+{% autoescape false %}{{ '{%' }} extends 'base.html.twig' %}
+
+{{ '{%' }} block body %}
+{% if project.frontend.value == 'vue' %}
+    <div id="app"></div>
+{% else %}
+    <main>
+        <h1>{{ project.name }}</h1>
+        <p>L'application est installée. Modifiez templates/home/index.html.twig pour commencer.</p>
+    </main>
+{% endif %}
+{{ '{%' }} endblock %}
+{% endautoescape %}

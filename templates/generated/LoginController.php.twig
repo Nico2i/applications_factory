@@ -1,0 +1,41 @@
+{% autoescape false %}<?php
+
+namespace App\Controller;
+
+use Drenso\OidcBundle\Exception\OidcException;
+use Drenso\OidcBundle\OidcClientInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\ServiceUnavailableHttpException;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class LoginController
+{
+    /** Envoie l'utilisateur sur le portail LemonLDAP. */
+    #[Route('/login', name: 'login', methods: ['GET'])]
+    public function login(OidcClientInterface $oidcClient, LoggerInterface $logger): RedirectResponse
+    {
+        try {
+            return $oidcClient->generateAuthorizationRedirect();
+        } catch (OidcException $e) {
+            $logger->error('Portail d\'authentification injoignable : {error}', ['error' => $e->getMessage(), 'exception' => $e]);
+
+            // Ni relancer $e ni la joindre : Symfony y verrait un échec d'authentification
+            // et renverrait vers cette même page, en boucle.
+            throw new ServiceUnavailableHttpException(message: 'Le portail d\'authentification ne répond pas.');
+        }
+    }
+
+    /**
+     * Retour du portail. Le pare-feu traite lui-même les retours valides ; n'arrivent ici que les refus.
+     * Repartir vers /login relancerait la connexion en boucle quand la session du portail est ouverte.
+     */
+    #[Route('/login_check', name: 'login_check', methods: ['GET'])]
+    #[Route('/login_error', name: 'login_error', methods: ['GET'])]
+    public function refused(): never
+    {
+        throw new AccessDeniedHttpException('La connexion par le portail a échoué.');
+    }
+}
+{% endautoescape %}

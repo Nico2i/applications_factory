@@ -1,0 +1,74 @@
+{% autoescape false %}<?php
+
+namespace App\Tests;
+
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class SmokeTest extends WebTestCase
+{
+    public function testHealthIsPublic(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/health');
+
+        self::assertResponseIsSuccessful();
+    }
+{% if project.frontend.value != 'none' %}
+
+    public function testHomePage(): void
+    {
+        $client = static::createClient();
+{% if project.sso.value == 'header' %}
+        $client->request('GET', '/', server: ['HTTP_{{ project.ssoHeader|upper|replace({'-': '_'}) }}' => 'agent']);
+
+        self::assertResponseIsSuccessful();
+{% elseif project.sso.value == 'oidc' %}
+        $client->loginUser(new \App\Security\SsoUser('agent'));
+        $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+{% else %}
+        $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+{% endif %}
+    }
+{% if project.sso.value != 'none' %}
+
+    public function testHomePageRequiresAuthentication(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/');
+
+{% if project.sso.value == 'oidc' %}
+        self::assertResponseRedirects('/login');
+{% else %}
+        self::assertResponseStatusCodeSame(401);
+{% endif %}
+    }
+{% endif %}
+{% endif %}
+{% if project.sso.value == 'oidc' %}
+
+    /** Un retour refusé par le portail ne doit pas relancer la connexion en boucle. */
+    public function testRefusedLoginStops(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/login_check?error=access_denied');
+
+        self::assertResponseStatusCodeSame(403);
+    }
+
+    public function testUnreachablePortalIsReported(): void
+    {
+        $client = static::createClient();
+        $oidc = $this->createStub(\Drenso\OidcBundle\OidcClientInterface::class);
+        $oidc->method('generateAuthorizationRedirect')->willThrowException(new \Drenso\OidcBundle\Exception\OidcException('portail coupé'));
+        static::getContainer()->set(\Drenso\OidcBundle\OidcClientInterface::class, $oidc);
+        $client->request('GET', '/login');
+
+        self::assertResponseStatusCodeSame(503);
+    }
+{% endif %}
+}
+{% endautoescape %}

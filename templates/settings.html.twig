@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{% block title %}Paramètres{% endblock %}
+{% block body %}
+<div class="head"><h1>Paramètres</h1></div>
+<section class="panel">
+    <h2>GitLab</h2>
+    {% if not gitlab.isConfigured %}
+        <p>GitLab n'est pas configuré. Renseignez <code>GITLAB_URL</code> et <code>GITLAB_TOKEN</code> dans le fichier <code>.env.local</code> de la fabrique. Le jeton doit avoir la portée <code>api</code>.</p>
+    {% elseif error %}
+        <p class="flash error">{{ error }}</p>
+    {% else %}
+        <p>Connecté à <a href="{{ gitlab.url }}">{{ gitlab.url }}</a> avec le compte <strong>{{ gitlab_user.username }}</strong>.</p>
+        <p>{{ groups|length ? 'Groupes accessibles : ' ~ groups|join(', ') ~ '.' : 'Ce compte n\'est membre d\'aucun groupe avec le rôle Développeur ou plus : il ne pourra pas créer de dépôt.' }}</p>
+    {% endif %}
+</section>
+<section class="panel">
+    <h2>Outils de la fabrique</h2>
+    <table>
+        <thead><tr><th>Outil</th><th>Sert pour</th><th>État</th></tr></thead>
+        <tbody>
+        <tr><td>PHP</td><td>vérification des projets</td><td>{{ constant('PHP_VERSION') }}</td></tr>
+        {% for tool in tools %}<tr><td>{{ tool.name }}</td><td>{{ tool.use }}</td><td>{% if tool.path %}<code>{{ tool.path }}</code>{% else %}<span class="badge failed">Introuvable</span>{% endif %}</td></tr>{% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

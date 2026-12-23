@@ -1,0 +1,98 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ project.id ? project.name : 'Nouveau projet' }}{% endblock %}
+
+{% macro target(form) %}
+<fieldset class="item">
+    <button type="button" class="remove" data-remove>Retirer ce serveur</button>
+    <div class="grid">{{ form_row(form.server) }}{{ form_row(form.url) }}</div>
+    {{ form_row(form.extraEnv) }}
+</fieldset>
+{% endmacro %}
+
+{% macro connection(form) %}
+<fieldset class="item" data-connection>
+    <button type="button" class="remove" data-remove>Retirer cette connexion</button>
+    <div class="grid three">{{ form_row(form.name) }}{{ form_row(form.environment) }}{{ form_row(form.driver) }}</div>
+    <div class="grid three"><div data-server-only>{{ form_row(form.host) }}</div><div data-server-only>{{ form_row(form.port) }}</div>{{ form_row(form.databaseName) }}</div>
+    <div class="grid three" data-server-only>{{ form_row(form.username) }}{{ form_row(form.password) }}{{ form_row(form.serverVersion) }}</div>
+    <div data-server-only>{{ form_row(form.createIfMissing) }}</div>
+</fieldset>
+{% endmacro %}
+
+{% block body %}
+<div class="head"><h1>{{ project.id ? 'Modifier ' ~ project.name : 'Nouveau projet' }}</h1></div>
+{% if form.vars.submitted and not form.vars.valid %}<p class="flash error" role="alert">Le projet n'est pas enregistré : corrigez les champs signalés.</p>{% endif %}
+<div class="with-toc">
+<nav class="toc" aria-label="Sections du formulaire">
+    <a href="#identite">Identité</a><a href="#depot">Dépôt GitLab</a><a href="#bases">Bases de données</a><a href="#serveurs">Serveurs</a>
+    <a href="#frontend">Frontend</a><a href="#bundles">Bundles du département</a><a href="#sso">Authentification</a><a href="#options">Options Symfony</a>
+</nav>
+{{ form_start(form, {attr: {class: 'sections', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    <section class="panel" id="identite">
+        <h2>Identité</h2>
+        <div class="grid">{{ form_row(form.name) }}{{ form_row(form.slug) }}</div>
+        {{ form_row(form.description) }}
+        <div class="grid three">{{ form_row(form.symfonyVersion) }}{{ form_row(form.phpVersion) }}{{ form_row(form.locale) }}</div>
+    </section>
+
+    <section class="panel" id="depot">
+        <h2>Dépôt GitLab</h2>
+        {% if not gitlab_configured %}<p class="note">La fabrique n'est pas encore reliée à GitLab. Sans dépôt, le code se télécharge en archive.</p>{% endif %}
+        {{ form_row(form.gitlabEnabled) }}
+        <div class="grid" data-show-when="project[gitlabEnabled]=1">{{ form_row(form.gitlabGroup) }}{{ form_row(form.gitlabVisibility) }}</div>
+        {{ form_row(form.defaultBranch) }}
+        <datalist id="gitlab-groups" data-url="{{ gitlab_configured ? path('project_gitlab_groups') }}"></datalist>
+    </section>
+
+    <section class="panel" id="bases">
+        <h2>Bases de données</h2>
+        <p class="note">Décrivez chaque connexion une fois par environnement. La première est la connexion par défaut. Les mots de passe sont chiffrés ici et n'entrent jamais dans le dépôt.</p>
+        {{ form_errors(form.connections) }}
+        <div data-collection data-prototype="{{ _self.connection(form.connections.vars.prototype)|e('html_attr') }}">{% for item in form.connections %}{{ _self.connection(item) }}{% endfor %}{% do form.connections.setRendered %}</div>
+        <button type="button" class="btn" data-add>Ajouter une connexion</button>
+    </section>
+
+    <section class="panel" id="serveurs">
+        <h2>Serveurs</h2>
+        <p class="note">L'application est installée sur chacun de ces serveurs, avec les bases de son environnement.</p>
+        {{ form_errors(form.targets) }}
+        <div data-collection data-prototype="{{ _self.target(form.targets.vars.prototype)|e('html_attr') }}">{% for item in form.targets %}{{ _self.target(item) }}{% endfor %}{% do form.targets.setRendered %}</div>
+        <button type="button" class="btn" data-add>Ajouter un serveur</button>
+    </section>
+
+    <section class="panel" id="frontend">
+        <h2>Frontend</h2>
+        {{ form_widget(form.frontend) }}{{ form_errors(form.frontend) }}
+    </section>
+
+    <section class="panel" id="bundles">
+        <h2>Bundles du département</h2>
+        {% if form.bundles|length %}{{ form_widget(form.bundles) }}{% else %}{% do form.bundles.setRendered %}<p class="note">Le catalogue est vide.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('bundle_new') }}">Ajouter un bundle</a>{% endif %}</p>{% endif %}
+        {{ form_errors(form.bundles) }}
+    </section>
+
+    <section class="panel" id="sso">
+        <h2>Authentification</h2>
+        {{ form_widget(form.sso) }}{{ form_errors(form.sso) }}
+        <div data-show-when="project[sso]=header">{{ form_row(form.ssoHeader) }}</div>
+        <div data-show-when="project[sso]=oidc">
+            {{ form_row(form.oidcPortalUrl) }}
+            <div class="grid">{{ form_row(form.oidcClientId) }}{{ form_row(form.oidcClientSecret) }}</div>
+        </div>
+    </section>
+
+    <section class="panel" id="options">
+        <h2>Options Symfony</h2>
+        {{ form_widget(form.options) }}{{ form_errors(form.options) }}
+        {{ form_row(form.extraPackages) }}
+    </section>
+
+    <div class="bar sticky">
+        <button class="btn primary" name="save" value="1">Enregistrer sans générer</button>
+        <button class="btn" name="generate" value="1">Enregistrer et générer</button>
+        <a class="btn plain" href="{{ project.id ? path('project_show', {id: project.id}) : path('project_index') }}">Annuler</a>
+    </div>
+{{ form_end(form) }}
+</div>
+{% endblock %}

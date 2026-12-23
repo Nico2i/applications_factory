@@ -1,0 +1,49 @@
+{% autoescape false %}stages:
+{% if project.frontend.value == 'vue' %}
+    - compilation
+{% endif %}
+    - verification
+
+php:
+    stage: verification
+    image: php:{{ project.phpVersion }}-cli
+    cache:
+        key:
+            files: [composer.lock]
+        paths: [.composer]
+    variables:
+        COMPOSER_HOME: $CI_PROJECT_DIR/.composer
+        COMPOSER_ALLOW_SUPERUSER: '1'
+    before_script:
+        - apt-get update && apt-get install --yes --no-install-recommends git unzip
+        - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+{% if project.bundles|length %}
+        # Accès aux bundles hébergés sur ce GitLab
+        - composer config --global gitlab-token.$CI_SERVER_HOST gitlab-ci-token $CI_JOB_TOKEN
+{% endif %}
+        # Les extensions propres aux serveurs (pilotes de base de données) ne sont pas dans cette image.
+        - composer install --no-interaction --no-progress --no-scripts --ignore-platform-req=ext-*
+    script:
+        - composer audit
+        - php bin/console lint:container
+        - php bin/console lint:yaml config --parse-tags
+{% if project.has(enum('App\\Enum\\ProjectOption').Quality) %}
+        - vendor/bin/phpstan analyse --no-progress
+        - vendor/bin/php-cs-fixer check --diff
+{% endif %}
+{% if project.has(enum('App\\Enum\\ProjectOption').Tests) %}
+        - vendor/bin/phpunit
+{% endif %}
+{% if project.frontend.value == 'vue' %}
+
+vue:
+    stage: compilation
+    image: node:22
+    script:
+        - npm ci
+        - npm run build
+    artifacts:
+        paths: [public/build]
+        expire_in: 1 week
+{% endif %}
+{% endautoescape %}

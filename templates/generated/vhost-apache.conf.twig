@@ -1,0 +1,20 @@
+{% autoescape false %}# Exemple pour {{ target.server.name }}. À relire et à activer par l'administrateur du serveur.
+<VirtualHost *:80>
+    ServerName {{ target.url ? target.url|split('://')|last|split('/')|first|split(':')|first : target.server.host }}
+    DocumentRoot {{ target.path }}/public
+
+    <Directory {{ target.path }}/public>
+        AllowOverride None
+        Require all granted
+        FallbackResource /index.php
+    </Directory>
+{% if project.sso.value == 'header' %}
+
+    # Handler LemonLDAP : sans lui, n'importe qui peut envoyer l'en-tête {{ project.ssoHeader }}.
+    PerlHeaderParserHandler Lemonldap::NG::Handler::ApacheMP2
+{% endif %}
+
+    ErrorLog ${APACHE_LOG_DIR}/{{ project.slug }}-error.log
+    CustomLog ${APACHE_LOG_DIR}/{{ project.slug }}-access.log combined
+</VirtualHost>
+{% endautoescape %}

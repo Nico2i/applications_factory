@@ -1,0 +1,13 @@
+{% autoescape false %}import { defineConfig } from 'vite';
+import symfony from 'vite-plugin-symfony';
+import vue from '@vitejs/plugin-vue';
+
+export default defineConfig({
+    plugins: [vue(), symfony()],
+    build: {
+        rollupOptions: {
+            input: { app: './assets/app.js' },
+        },
+    },
+});
+{% endautoescape %}

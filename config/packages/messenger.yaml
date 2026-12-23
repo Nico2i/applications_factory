@@ -1,0 +1,18 @@
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                # Une génération en échec se reprend depuis l'interface, jamais toute seule.
+                retry_strategy: { max_retries: 0 }
+                options:
+                    # Plus long qu'une génération complète, pour qu'un second worker ne la relance pas.
+                    redeliver_timeout: 14400
+        routing:
+            App\Message\RunGeneration: async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                async: 'in-memory://'

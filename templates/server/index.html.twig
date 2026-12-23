@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+{% block title %}Serveurs{% endblock %}
+{% block body %}
+<div class="head"><h1>Serveurs</h1><a class="btn primary" href="{{ path('server_new') }}">Ajouter un serveur</a></div>
+{% if servers %}
+<div class="panel scroll"><table>
+    <thead><tr><th>Nom</th><th>Environnement</th><th>Connexion</th><th>Dossier</th><th><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for server in servers %}
+        <tr>
+            <td><a href="{{ path('server_edit', {id: server.id}) }}">{{ server.name }}</a></td>
+            <td>{{ server.environment.label }}</td>
+            <td><code>{{ server.sshTarget }}{{ server.sshPort != 22 ? ':' ~ server.sshPort }}</code></td>
+            <td><code>{{ server.basePath }}</code></td>
+            <td class="actions">
+                <form method="post" action="{{ path('server_test', {id: server.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('server') }}"><button class="btn">Tester la connexion</button></form>
+                <form method="post" action="{{ path('server_delete', {id: server.id}) }}" data-confirm="Supprimer le serveur « {{ server.name }} » de la fabrique ?"><input type="hidden" name="_token" value="{{ csrf_token('server') }}"><button class="btn danger">Supprimer</button></form>
+            </td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% else %}
+<p class="empty">Aucun serveur. Ajoutez ceux qui recevront vos applications ; sans serveur, un projet s'arrête à son dépôt GitLab ou à son archive.</p>
+{% endif %}
+{% endblock %}

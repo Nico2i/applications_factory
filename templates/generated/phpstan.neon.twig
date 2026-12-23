@@ -1,0 +1,11 @@
+{% autoescape false %}parameters:
+    level: 6
+    paths:
+        - src
+{% if project.has(enum('App\\Enum\\ProjectOption').Tests) %}
+        - tests
+    excludePaths:
+        # Fichier fourni par la recette Symfony
+        - tests/bootstrap.php
+{% endif %}
+{% endautoescape %}

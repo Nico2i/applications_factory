@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+{% block title %}Bundles{% endblock %}
+{% block body %}
+<div class="head"><h1>Bundles du département</h1><a class="btn primary" href="{{ path('bundle_new') }}">Ajouter un bundle</a></div>
+{% if bundles %}
+<div class="panel scroll"><table>
+    <thead><tr><th>Nom</th><th>Paquet</th><th>Version</th><th>Provenance</th><th>État</th><th><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for bundle in bundles %}
+        <tr>
+            <td><a href="{{ path('bundle_edit', {id: bundle.id}) }}">{{ bundle.name }}</a></td>
+            <td><code>{{ bundle.package }}</code></td>
+            <td><code>{{ bundle.constraint }}</code></td>
+            <td class="clip" title="{{ bundle.repositoryUrl }}">{{ bundle.repositoryUrl ?? 'Packagist' }}</td>
+            <td>{{ not bundle.enabled ? 'Retiré du formulaire' : (bundle.selectedByDefault ? 'Coché d\'avance' : 'Proposé') }}</td>
+            <td class="actions"><form method="post" action="{{ path('bundle_delete', {id: bundle.id}) }}" data-confirm="Supprimer « {{ bundle.name }} » du catalogue ?"><input type="hidden" name="_token" value="{{ csrf_token('bundle') }}"><button class="btn danger">Supprimer</button></form></td>
+        </tr>
+    {% endfor %}
+    </tbody>
+</table></div>
+{% else %}
+<p class="empty">Le catalogue est vide. Ajoutez vos bundles : ils apparaîtront comme des cases à cocher dans le formulaire de projet.</p>
+{% endif %}
+{% endblock %}

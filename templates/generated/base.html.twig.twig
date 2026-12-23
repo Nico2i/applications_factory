@@ -1,0 +1,26 @@
+{% autoescape false %}<!DOCTYPE html>
+<html lang="{{ project.locale }}">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>{{ '{%' }} block title %}{{ project.name }}{{ '{%' }} endblock %}</title>
+        {{ '{%' }} block stylesheets %}
+{% if project.frontend.value == 'vue' %}
+            {{ '{{' }} vite_entry_link_tags('app') }}
+{% else %}
+            <link rel="stylesheet" href="{{ '{{' }} asset('styles/app.css') }}">
+{% endif %}
+        {{ '{%' }} endblock %}
+        {{ '{%' }} block javascripts %}
+{% if project.frontend.value == 'vue' %}
+            {{ '{{' }} vite_entry_script_tags('app') }}
+{% else %}
+            {{ '{{' }} importmap('app') }}
+{% endif %}
+        {{ '{%' }} endblock %}
+    </head>
+    <body>
+        {{ '{%' }} block body %}{{ '{%' }} endblock %}
+    </body>
+</html>
+{% endautoescape %}
