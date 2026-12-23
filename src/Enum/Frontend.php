@@ -25,4 +25,13 @@ enum Frontend: string
             self::None => 'Le projet expose uniquement des services.',
         };
     }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Twig => 'layout-template',
+            self::Vue => 'app-window',
+            self::None => 'braces',
+        };
+    }
 }

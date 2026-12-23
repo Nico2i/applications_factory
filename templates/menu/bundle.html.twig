@@ -1,0 +1,15 @@
+{% set menu = menu_bundles() %}
+{% set current = bundle ?? null %}
+<h2>Bundles</h2>
+<a class="btn primary wide" href="{{ path('bundle_new') }}">{{ icon('plus') }}Ajouter un bundle</a>
+<ul>
+    <li><a href="{{ path('bundle_index') }}"{{ route == 'bundle_index' ? ' aria-current="page"' }}>{{ icon('package') }}Tout le catalogue<b>{{ menu|length }}</b></a></li>
+</ul>
+{% if menu %}
+<h3>Accès direct</h3>
+<ul>
+    {% for item in menu|slice(0, 14) %}
+        <li><a href="{{ path('bundle_edit', {id: item.id}) }}"{{ current and current.id == item.id ? ' aria-current="page"' }}><i class="dot {{ item.enabled ? 'livre' : 'brouillon' }}" title="{{ item.enabled ? 'Proposé' : 'Retiré du formulaire' }}"></i><span class="clip">{{ item.name }}</span></a></li>
+    {% endfor %}
+</ul>
+{% endif %}

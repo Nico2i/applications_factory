@@ -1,24 +1,25 @@
 {% extends 'base.html.twig' %}
 {% block title %}Bundles{% endblock %}
 {% block body %}
-<div class="head"><h1>Bundles du département</h1><a class="btn primary" href="{{ path('bundle_new') }}">Ajouter un bundle</a></div>
+<header class="head"><div><h1>Bundles du département</h1><p>Ils apparaissent comme des cases à cocher à la création d'un projet.</p></div></header>
 {% if bundles %}
-<div class="panel scroll"><table>
-    <thead><tr><th>Nom</th><th>Paquet</th><th>Version</th><th>Provenance</th><th>État</th><th><span class="sr">Actions</span></th></tr></thead>
-    <tbody>
+<div class="cards">
     {% for bundle in bundles %}
-        <tr>
-            <td><a href="{{ path('bundle_edit', {id: bundle.id}) }}">{{ bundle.name }}</a></td>
-            <td><code>{{ bundle.package }}</code></td>
-            <td><code>{{ bundle.constraint }}</code></td>
-            <td class="clip" title="{{ bundle.repositoryUrl }}">{{ bundle.repositoryUrl ?? 'Packagist' }}</td>
-            <td>{{ not bundle.enabled ? 'Retiré du formulaire' : (bundle.selectedByDefault ? 'Coché d\'avance' : 'Proposé') }}</td>
-            <td class="actions"><form method="post" action="{{ path('bundle_delete', {id: bundle.id}) }}" data-confirm="Supprimer « {{ bundle.name }} » du catalogue ?"><input type="hidden" name="_token" value="{{ csrf_token('bundle') }}"><button class="btn danger">Supprimer</button></form></td>
-        </tr>
+        <article class="card">
+            <header><span class="tile">{{ icon('package') }}</span><div><h2><a href="{{ path('bundle_edit', {id: bundle.id}) }}">{{ bundle.name }}</a></h2><p><code>{{ bundle.package }}</code></p></div></header>
+            {% if bundle.description %}<p>{{ bundle.description }}</p>{% endif %}
+            <dl>
+                <dt>Version</dt><dd><code>{{ bundle.constraint }}</code></dd>
+                <dt>Provenance</dt><dd class="clip" title="{{ bundle.repositoryUrl }}">{{ bundle.repositoryUrl ?? 'Packagist' }}</dd>
+            </dl>
+            <footer>
+                <span class="badge {{ bundle.enabled ? 'livre' : 'brouillon' }}">{{ not bundle.enabled ? 'Retiré du formulaire' : (bundle.selectedByDefault ? 'Coché d\'avance' : 'Proposé') }}</span>
+                <form method="post" action="{{ path('bundle_delete', {id: bundle.id}) }}" data-confirm="Supprimer « {{ bundle.name }} » du catalogue ?"><input type="hidden" name="_token" value="{{ csrf_token('bundle') }}"><button class="btn quiet danger">{{ icon('trash-2') }}Supprimer</button></form>
+            </footer>
+        </article>
     {% endfor %}
-    </tbody>
-</table></div>
+</div>
 {% else %}
-<p class="empty">Le catalogue est vide. Ajoutez vos bundles : ils apparaîtront comme des cases à cocher dans le formulaire de projet.</p>
+<div class="empty">{{ icon('package') }}<h2>Le catalogue est vide</h2><p>Ajoutez vos bundles : chaque nouveau projet pourra les installer et les configurer tout seul.</p><a class="btn primary" href="{{ path('bundle_new') }}">{{ icon('plus') }}Ajouter un bundle</a></div>
 {% endif %}
 {% endblock %}

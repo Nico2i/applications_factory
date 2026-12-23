@@ -3,7 +3,8 @@
 
 {% macro target(form) %}
 <fieldset class="item">
-    <button type="button" class="remove" data-remove>Retirer ce serveur</button>
+    <legend>{{ icon('server') }}Serveur</legend>
+    <button type="button" class="btn quiet danger remove" data-remove aria-label="Retirer ce serveur">{{ icon('trash-2') }}Retirer</button>
     <div class="grid">{{ form_row(form.server) }}{{ form_row(form.url) }}</div>
     {{ form_row(form.extraEnv) }}
 </fieldset>
@@ -11,7 +12,8 @@
 
 {% macro connection(form) %}
 <fieldset class="item" data-connection>
-    <button type="button" class="remove" data-remove>Retirer cette connexion</button>
+    <legend>{{ icon('database') }}Connexion</legend>
+    <button type="button" class="btn quiet danger remove" data-remove aria-label="Retirer cette connexion">{{ icon('trash-2') }}Retirer</button>
     <div class="grid three">{{ form_row(form.name) }}{{ form_row(form.environment) }}{{ form_row(form.driver) }}</div>
     <div class="grid three"><div data-server-only>{{ form_row(form.host) }}</div><div data-server-only>{{ form_row(form.port) }}</div>{{ form_row(form.databaseName) }}</div>
     <div class="grid three" data-server-only>{{ form_row(form.username) }}{{ form_row(form.password) }}{{ form_row(form.serverVersion) }}</div>
@@ -19,80 +21,92 @@
 </fieldset>
 {% endmacro %}
 
+{% block submenu %}
+<h2>{{ project.id ? 'Modifier' : 'Nouveau projet' }}</h2>
+<p class="progress"><progress max="{{ steps|length }}" value="1" aria-hidden="true"></progress><span data-progress>Étape 1 sur {{ steps|length }}</span></p>
+<ol class="wizard" data-wizard-menu>
+    {% for id, step in steps %}<li><a href="#{{ id }}">{{ icon(step[1]) }}<span>{{ step[0] }}</span><i class="state"></i></a></li>{% endfor %}
+</ol>
+<a class="btn quiet wide" href="{{ project.id ? path('project_show', {id: project.id}) : path('project_index') }}">{{ icon('x') }}Quitter sans enregistrer</a>
+{% endblock %}
+
+{% macro heading(steps, id) %}<header class="step-head"><p>Étape {{ steps|keys|reduce((c, k, i) => k == id ? i + 1 : c, 0) }} sur {{ steps|length }}</p><h1 tabindex="-1">{{ steps[id][2] }}</h1><p>{{ steps[id][3] }}</p></header>{% endmacro %}
+
 {% block body %}
-<div class="head"><h1>{{ project.id ? 'Modifier ' ~ project.name : 'Nouveau projet' }}</h1></div>
-{% if form.vars.submitted and not form.vars.valid %}<p class="flash error" role="alert">Le projet n'est pas enregistré : corrigez les champs signalés.</p>{% endif %}
-<div class="with-toc">
-<nav class="toc" aria-label="Sections du formulaire">
-    <a href="#identite">Identité</a><a href="#depot">Dépôt GitLab</a><a href="#bases">Bases de données</a><a href="#serveurs">Serveurs</a>
-    <a href="#frontend">Frontend</a><a href="#bundles">Bundles du département</a><a href="#sso">Authentification</a><a href="#options">Options Symfony</a>
-</nav>
-{{ form_start(form, {attr: {class: 'sections', novalidate: 'novalidate'}}) }}
+{% if form.vars.submitted and not form.vars.valid %}<p class="flash error" role="alert">{{ icon('triangle-alert') }}<span>Le projet n'est pas enregistré. Les étapes marquées en rouge contiennent des champs à corriger.</span></p>{% endif %}
+{{ form_start(form, {attr: {class: 'steps-form', novalidate: 'novalidate', 'data-wizard': project.id ? 'edit' : 'new'}}) }}
     {{ form_errors(form) }}
-    <section class="panel" id="identite">
-        <h2>Identité</h2>
-        <div class="grid">{{ form_row(form.name) }}{{ form_row(form.slug) }}</div>
-        {{ form_row(form.description) }}
-        <div class="grid three">{{ form_row(form.symfonyVersion) }}{{ form_row(form.phpVersion) }}{{ form_row(form.locale) }}</div>
+    <section class="step" id="identite">
+        {{ _self.heading(steps, 'identite') }}
+        <div class="panel">
+            <div class="grid">{{ form_row(form.name) }}{{ form_row(form.slug) }}</div>
+            {{ form_row(form.description) }}
+        </div>
+        <div class="panel"><h2>{{ icon('code') }}Versions</h2><div class="grid three">{{ form_row(form.symfonyVersion) }}{{ form_row(form.phpVersion) }}{{ form_row(form.locale) }}</div></div>
     </section>
 
-    <section class="panel" id="depot">
-        <h2>Dépôt GitLab</h2>
-        {% if not gitlab_configured %}<p class="note">La fabrique n'est pas encore reliée à GitLab. Sans dépôt, le code se télécharge en archive.</p>{% endif %}
-        {{ form_row(form.gitlabEnabled) }}
-        <div class="grid" data-show-when="project[gitlabEnabled]=1">{{ form_row(form.gitlabGroup) }}{{ form_row(form.gitlabVisibility) }}</div>
-        {{ form_row(form.defaultBranch) }}
-        <datalist id="gitlab-groups" data-url="{{ gitlab_configured ? path('project_gitlab_groups') }}"></datalist>
+    <section class="step" id="frontend">
+        {{ _self.heading(steps, 'frontend') }}
+        <div class="panel" data-summary="Interface"><h2>{{ icon('app-window') }}Interface</h2>{{ form_widget(form.frontend) }}{{ form_errors(form.frontend) }}</div>
+        <div class="panel" data-summary="Options"><h2>{{ icon('sparkles') }}Options Symfony</h2>{{ form_widget(form.options) }}{{ form_errors(form.options) }}{{ form_row(form.extraPackages) }}</div>
     </section>
 
-    <section class="panel" id="bases">
-        <h2>Bases de données</h2>
-        <p class="note">Décrivez chaque connexion une fois par environnement. La première est la connexion par défaut. Les mots de passe sont chiffrés ici et n'entrent jamais dans le dépôt.</p>
-        {{ form_errors(form.connections) }}
-        <div data-collection data-prototype="{{ _self.connection(form.connections.vars.prototype)|e('html_attr') }}">{% for item in form.connections %}{{ _self.connection(item) }}{% endfor %}{% do form.connections.setRendered %}</div>
-        <button type="button" class="btn" data-add>Ajouter une connexion</button>
-    </section>
-
-    <section class="panel" id="serveurs">
-        <h2>Serveurs</h2>
-        <p class="note">L'application est installée sur chacun de ces serveurs, avec les bases de son environnement.</p>
-        {{ form_errors(form.targets) }}
-        <div data-collection data-prototype="{{ _self.target(form.targets.vars.prototype)|e('html_attr') }}">{% for item in form.targets %}{{ _self.target(item) }}{% endfor %}{% do form.targets.setRendered %}</div>
-        <button type="button" class="btn" data-add>Ajouter un serveur</button>
-    </section>
-
-    <section class="panel" id="frontend">
-        <h2>Frontend</h2>
-        {{ form_widget(form.frontend) }}{{ form_errors(form.frontend) }}
-    </section>
-
-    <section class="panel" id="bundles">
-        <h2>Bundles du département</h2>
-        {% if form.bundles|length %}{{ form_widget(form.bundles) }}{% else %}{% do form.bundles.setRendered %}<p class="note">Le catalogue est vide.{% if is_granted('ROLE_ADMIN') %} <a href="{{ path('bundle_new') }}">Ajouter un bundle</a>{% endif %}</p>{% endif %}
+    <section class="step" id="bundles">
+        {{ _self.heading(steps, 'bundles') }}
+        <div class="panel" data-summary="Bundles">
+        {% if form.bundles|length %}{{ form_widget(form.bundles) }}{% else %}{% do form.bundles.setRendered %}<div class="empty small">{{ icon('package') }}<p>Le catalogue est vide pour l'instant. Passez cette étape, ou demandez à un administrateur d'y ajouter vos bundles.</p></div>{% endif %}
         {{ form_errors(form.bundles) }}
+        </div>
     </section>
 
-    <section class="panel" id="sso">
-        <h2>Authentification</h2>
+    <section class="step" id="sso">
+        {{ _self.heading(steps, 'sso') }}
+        <div class="panel" data-summary="Connexion">
         {{ form_widget(form.sso) }}{{ form_errors(form.sso) }}
         <div data-show-when="project[sso]=header">{{ form_row(form.ssoHeader) }}</div>
         <div data-show-when="project[sso]=oidc">
             {{ form_row(form.oidcPortalUrl) }}
             <div class="grid">{{ form_row(form.oidcClientId) }}{{ form_row(form.oidcClientSecret) }}</div>
         </div>
+        </div>
     </section>
 
-    <section class="panel" id="options">
-        <h2>Options Symfony</h2>
-        {{ form_widget(form.options) }}{{ form_errors(form.options) }}
-        {{ form_row(form.extraPackages) }}
+    <section class="step" id="bases">
+        {{ _self.heading(steps, 'bases') }}
+        <p class="note">{{ icon('shield-check') }}Les mots de passe sont chiffrés ici et n'entrent jamais dans le dépôt.</p>
+        {{ form_errors(form.connections) }}
+        <div data-collection data-prototype="{{ _self.connection(form.connections.vars.prototype)|e('html_attr') }}">{% for item in form.connections %}{{ _self.connection(item) }}{% endfor %}{% do form.connections.setRendered %}</div>
+        <button type="button" class="add" data-add>{{ icon('plus') }}Ajouter une connexion</button>
+    </section>
+
+    <section class="step" id="serveurs">
+        {{ _self.heading(steps, 'serveurs') }}
+        {{ form_errors(form.targets) }}
+        <div data-collection data-prototype="{{ _self.target(form.targets.vars.prototype)|e('html_attr') }}">{% for item in form.targets %}{{ _self.target(item) }}{% endfor %}{% do form.targets.setRendered %}</div>
+        <button type="button" class="add" data-add>{{ icon('plus') }}Ajouter un serveur</button>
+    </section>
+
+    <section class="step" id="depot">
+        {{ _self.heading(steps, 'depot') }}
+        <div class="panel">
+        {% if not gitlab_configured %}<p class="note">{{ icon('info') }}La fabrique n'est pas encore reliée à GitLab. Sans dépôt, vous téléchargerez le code.</p>{% endif %}
+        {{ form_row(form.gitlabEnabled) }}
+        <div class="grid" data-show-when="project[gitlabEnabled]=1">{{ form_row(form.gitlabGroup) }}{{ form_row(form.gitlabVisibility) }}</div>
+        {{ form_row(form.defaultBranch) }}
+        <datalist id="gitlab-groups" data-url="{{ gitlab_configured ? path('project_gitlab_groups') }}"></datalist>
+        </div>
+    </section>
+
+    <section class="step" id="relecture">
+        {{ _self.heading(steps, 'relecture') }}
+        <div class="summary" data-summary-target></div>
     </section>
 
     <div class="bar sticky">
-        <button class="btn primary" name="save" value="1">Enregistrer sans générer</button>
-        <button class="btn" name="generate" value="1">Enregistrer et générer</button>
-        <a class="btn plain" href="{{ project.id ? path('project_show', {id: project.id}) : path('project_index') }}">Annuler</a>
+        <button type="button" class="btn" data-previous hidden>{{ icon('arrow-left') }}Précédent</button>
+        <button type="button" class="btn primary" data-next hidden>Continuer{{ icon('arrow-right') }}</button>
+        <button class="btn" name="save" value="1" data-final>Enregistrer sans générer</button>
+        <button class="btn primary" name="generate" value="1" data-final>{{ icon('play') }}Enregistrer et générer</button>
     </div>
 {{ form_end(form) }}
-</div>
 {% endblock %}

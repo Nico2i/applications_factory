@@ -1,26 +1,34 @@
 {% extends 'base.html.twig' %}
-{% block title %}Paramètres{% endblock %}
+{% block title %}Réglages{% endblock %}
 {% block body %}
-<div class="head"><h1>Paramètres</h1></div>
-<section class="panel">
-    <h2>GitLab</h2>
+<header class="head"><div><h1>Réglages</h1><p>Ce dont la fabrique a besoin pour travailler.</p></div></header>
+<section class="panel" id="gitlab">
+    <h2>{{ icon('git-branch') }}GitLab</h2>
     {% if not gitlab.isConfigured %}
-        <p>GitLab n'est pas configuré. Renseignez <code>GITLAB_URL</code> et <code>GITLAB_TOKEN</code> dans le fichier <code>.env.local</code> de la fabrique. Le jeton doit avoir la portée <code>api</code>.</p>
+        <p><span class="badge brouillon">Non relié</span></p>
+        <p>Ajoutez <code>GITLAB_URL</code> et <code>GITLAB_TOKEN</code> dans <code>.env.docker</code> si la fabrique tourne sous Docker, sinon dans <code>.env.local</code>, puis redémarrez-la. Le jeton doit avoir la portée <code>api</code>.</p>
+        <p class="note">Sans GitLab, vous pouvez créer des projets et télécharger leur code.</p>
     {% elseif error %}
-        <p class="flash error">{{ error }}</p>
+        <p class="flash error">{{ icon('triangle-alert') }}<span>{{ error }}</span></p>
     {% else %}
-        <p>Connecté à <a href="{{ gitlab.url }}">{{ gitlab.url }}</a> avec le compte <strong>{{ gitlab_user.username }}</strong>.</p>
+        <p><span class="badge livre">Relié</span> <a href="{{ gitlab.url }}">{{ gitlab.url }}</a> avec le compte <strong>{{ gitlab_user.username }}</strong>.</p>
         <p>{{ groups|length ? 'Groupes accessibles : ' ~ groups|join(', ') ~ '.' : 'Ce compte n\'est membre d\'aucun groupe avec le rôle Développeur ou plus : il ne pourra pas créer de dépôt.' }}</p>
     {% endif %}
 </section>
-<section class="panel">
-    <h2>Outils de la fabrique</h2>
-    <table>
-        <thead><tr><th>Outil</th><th>Sert pour</th><th>État</th></tr></thead>
-        <tbody>
-        <tr><td>PHP</td><td>vérification des projets</td><td>{{ constant('PHP_VERSION') }}</td></tr>
-        {% for tool in tools %}<tr><td>{{ tool.name }}</td><td>{{ tool.use }}</td><td>{% if tool.path %}<code>{{ tool.path }}</code>{% else %}<span class="badge failed">Introuvable</span>{% endif %}</td></tr>{% endfor %}
-        </tbody>
-    </table>
+<section class="panel" id="cle">
+    <h2>{{ icon('key-round') }}Clé SSH</h2>
+    {% if public_key %}
+        <p>Ajoutez cette clé publique au fichier <code>~/.ssh/authorized_keys</code> du compte SSH de chaque serveur.</p>
+        <div class="copy"><code id="public-key">{{ public_key }}</code><button type="button" class="btn" data-copy="public-key">{{ icon('copy') }}<span>Copier</span></button></div>
+    {% else %}
+        <p>La fabrique utilise la clé SSH par défaut du compte qui l'exécute.</p>
+    {% endif %}
+</section>
+<section class="panel" id="outils">
+    <h2>{{ icon('wrench') }}Outils</h2>
+    <ul class="tools">
+        <li><strong>PHP</strong><span>vérification des projets</span><span class="badge livre">{{ constant('PHP_VERSION') }}</span></li>
+        {% for tool in tools %}<li><strong>{{ tool.name }}</strong><span>{{ tool.use }}</span><span class="badge {{ tool.path ? 'livre' : 'echec' }}">{{ tool.path ? 'Installé' : 'Introuvable' }}</span></li>{% endfor %}
+    </ul>
 </section>
 {% endblock %}

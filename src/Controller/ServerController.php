@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\DeploymentTarget;
 use App\Entity\Server;
+use App\Enum\Environment;
 use App\Form\ServerType;
 use App\Generator\SshClient;
 use App\Repository\ServerRepository;
@@ -11,6 +12,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
@@ -22,9 +24,14 @@ final class ServerController extends AbstractController
     }
 
     #[Route('', name: 'index', methods: ['GET'])]
-    public function index(ServerRepository $servers): Response
+    public function index(ServerRepository $servers, #[MapQueryParameter] ?string $environnement = null): Response
     {
-        return $this->render('server/index.html.twig', ['servers' => $servers->findBy([], ['name' => 'ASC'])]);
+        $environment = Environment::tryFrom((string) $environnement);
+
+        return $this->render('server/index.html.twig', [
+            'environment' => $environment,
+            'servers' => $servers->findBy($environment ? ['environment' => $environment] : [], ['name' => 'ASC']),
+        ]);
     }
 
     #[Route('/nouveau', name: 'new', methods: ['GET', 'POST'])]

@@ -1,16 +1,12 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ bundle.id ? bundle.name : 'Nouveau bundle' }}{% endblock %}
 {% block body %}
-<div class="head"><h1>{{ bundle.id ? 'Modifier le bundle' : 'Nouveau bundle' }}</h1></div>
-{{ form_start(form, {attr: {class: 'panel narrow'}}) }}
+<header class="head"><div><h1>{{ bundle.id ? bundle.name : 'Nouveau bundle' }}</h1><p>Ce que la fabrique installe et configure quand le bundle est coché.</p></div></header>
+{{ form_start(form, {attr: {class: 'narrow'}}) }}
     {{ form_errors(form) }}
-    {{ form_row(form.name) }}{{ form_row(form.description) }}
-    <div class="grid">
-        {{ form_row(form.package) }}{{ form_row(form.constraint) }}
-        {{ form_row(form.repositoryType) }}{{ form_row(form.repositoryUrl) }}
-    </div>
-    {{ form_row(form.bundleClass) }}{{ form_row(form.configYaml) }}{{ form_row(form.routesYaml) }}{{ form_row(form.envVars) }}
-    {{ form_row(form.enabled) }}{{ form_row(form.selectedByDefault) }}
-    <div class="bar"><button class="btn primary">Enregistrer</button><a class="btn" href="{{ path('bundle_index') }}">Annuler</a></div>
+    <section class="panel"><h2>{{ icon('info') }}Présentation</h2>{{ form_row(form.name) }}{{ form_row(form.description) }}{{ form_row(form.enabled) }}{{ form_row(form.selectedByDefault) }}</section>
+    <section class="panel"><h2>{{ icon('package') }}Paquet</h2><div class="grid">{{ form_row(form.package) }}{{ form_row(form.constraint) }}{{ form_row(form.repositoryType) }}{{ form_row(form.repositoryUrl) }}</div></section>
+    <section class="panel"><h2>{{ icon('file-text') }}Configuration</h2>{{ form_row(form.bundleClass) }}{{ form_row(form.configYaml) }}{{ form_row(form.routesYaml) }}{{ form_row(form.envVars) }}</section>
+    <div class="bar"><button class="btn primary">{{ icon('check') }}Enregistrer</button><a class="btn quiet" href="{{ path('bundle_index') }}">Annuler</a></div>
 {{ form_end(form) }}
 {% endblock %}

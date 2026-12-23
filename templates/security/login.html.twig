@@ -1,12 +1,28 @@
 {% extends 'base.html.twig' %}
 {% block title %}Connexion{% endblock %}
-{% block body %}
-<form method="post" class="login panel">
-    <h1>Fabrique d'applications</h1>
-    {% if error %}<p class="flash error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>{% endif %}
-    <div class="field"><label for="u">Identifiant</label><input id="u" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus></div>
-    <div class="field"><label for="p">Mot de passe</label><input id="p" type="password" name="_password" autocomplete="current-password" required></div>
-    <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-    <button class="btn primary">Se connecter</button>
-</form>
+{% block guest %}
+<div class="login">
+    <div class="scene" aria-hidden="true">
+        <svg viewBox="0 0 800 900" preserveAspectRatio="xMidYMax slice">
+            <circle cx="560" cy="300" r="92" fill="#f7c4b2"/>
+            <path d="M0 470 Q200 440 400 468 T800 460 V900 H0Z" fill="#14586a"/>
+            <path d="M430 520 q-10 -96 74 -104 q22 -62 92 -44 q58 -40 100 20 q70 0 74 72 l30 20 v60 z" fill="#d9775c"/>
+            <path d="M500 520 q0 -58 56 -60 q20 -34 60 -18 q44 -12 58 34 l20 50 z" fill="#ec9a80"/>
+            <path d="M0 560 Q160 520 340 556 T800 540 V900 H0Z" fill="#0f4756"/>
+            <path d="M-20 660 q30 -90 120 -80 q50 -50 116 4 q70 6 78 80 z" fill="#c9634a"/>
+            <path d="M0 660 Q220 620 420 656 T800 640 V900 H0Z" fill="#0b3643"/>
+            <path d="M0 770 Q240 730 460 766 T800 750 V900 H0Z" fill="#08262f"/>
+        </svg>
+        <p>Une nouvelle application, prête à développer.</p>
+    </div>
+    <form method="post">
+        <span class="mark">{{ icon('layers') }}</span>
+        <h1>Fabrique d'applications</h1>
+        {% if error %}<p class="flash error" role="alert">{{ icon('triangle-alert') }}<span>{{ error.messageKey|trans(error.messageData, 'security') }}</span></p>{% endif %}
+        <div class="field"><label for="u">Identifiant</label><input id="u" name="_username" value="{{ last_username }}" autocomplete="username" required autofocus></div>
+        <div class="field"><label for="p">Mot de passe</label><input id="p" type="password" name="_password" autocomplete="current-password" required></div>
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <button class="btn primary wide">Se connecter</button>
+    </form>
+</div>
 {% endblock %}

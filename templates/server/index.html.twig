@@ -1,26 +1,25 @@
 {% extends 'base.html.twig' %}
 {% block title %}Serveurs{% endblock %}
 {% block body %}
-<div class="head"><h1>Serveurs</h1><a class="btn primary" href="{{ path('server_new') }}">Ajouter un serveur</a></div>
+<header class="head"><div><h1>{{ environment ? 'Serveurs de ' ~ environment.label|lower : 'Serveurs' }}</h1><p>Les machines qui reçoivent vos applications.</p></div></header>
 {% if servers %}
-<div class="panel scroll"><table>
-    <thead><tr><th>Nom</th><th>Environnement</th><th>Connexion</th><th>Dossier</th><th><span class="sr">Actions</span></th></tr></thead>
-    <tbody>
+<div class="cards">
     {% for server in servers %}
-        <tr>
-            <td><a href="{{ path('server_edit', {id: server.id}) }}">{{ server.name }}</a></td>
-            <td>{{ server.environment.label }}</td>
-            <td><code>{{ server.sshTarget }}{{ server.sshPort != 22 ? ':' ~ server.sshPort }}</code></td>
-            <td><code>{{ server.basePath }}</code></td>
-            <td class="actions">
-                <form method="post" action="{{ path('server_test', {id: server.id}) }}"><input type="hidden" name="_token" value="{{ csrf_token('server') }}"><button class="btn">Tester la connexion</button></form>
-                <form method="post" action="{{ path('server_delete', {id: server.id}) }}" data-confirm="Supprimer le serveur « {{ server.name }} » de la fabrique ?"><input type="hidden" name="_token" value="{{ csrf_token('server') }}"><button class="btn danger">Supprimer</button></form>
-            </td>
-        </tr>
+        <article class="card">
+            <header><span class="tile env-{{ server.environment.value }}">{{ icon('server') }}</span><div><h2><a href="{{ path('server_edit', {id: server.id}) }}">{{ server.name }}</a></h2><p>{{ server.environment.label }}</p></div></header>
+            <dl>
+                <dt>Connexion</dt><dd><code>{{ server.sshTarget }}{{ server.sshPort != 22 ? ':' ~ server.sshPort }}</code></dd>
+                <dt>Dossier</dt><dd><code>{{ server.basePath }}</code></dd>
+                <dt>Serveur web</dt><dd>{{ server.webServer|capitalize }}</dd>
+            </dl>
+            <footer>
+                <form method="post" action="{{ path('server_test', {id: server.id}) }}" data-busy="Test en cours…"><input type="hidden" name="_token" value="{{ csrf_token('server') }}"><button class="btn">{{ icon('plug') }}Tester</button></form>
+                <form method="post" action="{{ path('server_delete', {id: server.id}) }}" data-confirm="Supprimer le serveur « {{ server.name }} » de la fabrique ?"><input type="hidden" name="_token" value="{{ csrf_token('server') }}"><button class="btn quiet danger">{{ icon('trash-2') }}Supprimer</button></form>
+            </footer>
+        </article>
     {% endfor %}
-    </tbody>
-</table></div>
+</div>
 {% else %}
-<p class="empty">Aucun serveur. Ajoutez ceux qui recevront vos applications ; sans serveur, un projet s'arrête à son dépôt GitLab ou à son archive.</p>
+<div class="empty">{{ icon('server') }}<h2>{{ environment ? 'Aucun serveur de ' ~ environment.label|lower : 'Aucun serveur' }}</h2><p>Ajoutez les machines qui recevront vos applications. Sans serveur, un projet s'arrête à son dépôt GitLab ou à son archive.</p><a class="btn primary" href="{{ path('server_new') }}">{{ icon('plus') }}Ajouter un serveur</a></div>
 {% endif %}
 {% endblock %}

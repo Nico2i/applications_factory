@@ -49,14 +49,14 @@ final class ProjectType extends AbstractType
             ->add('targets', CollectionType::class, ['entry_type' => DeploymentTargetType::class, 'entry_options' => ['label' => false]] + $collection)
             ->add('connections', CollectionType::class, ['entry_type' => DatabaseConnectionType::class, 'prototype_data' => new DatabaseConnection(), 'entry_options' => ['label' => false]] + $collection)
 
-            ->add('frontend', EnumType::class, ['label' => false, 'class' => Frontend::class, 'expanded' => true, 'choice_label' => static fn (Frontend $f) => $f->label(), 'choice_attr' => static fn (Frontend $f) => ['data-help' => $f->help()]])
+            ->add('frontend', EnumType::class, ['label' => false, 'class' => Frontend::class, 'expanded' => true, 'choice_label' => static fn (Frontend $f) => $f->label(), 'choice_attr' => static fn (Frontend $f) => ['data-help' => $f->help(), 'data-icon' => $f->icon()]])
 
             ->add('bundles', EntityType::class, [
                 'label' => false,
                 'class' => DepartmentBundle::class,
                 'multiple' => true,
                 'expanded' => true,
-                'choice_attr' => static fn (DepartmentBundle $b) => ['data-help' => trim($b->description.' ('.$b->package.')')],
+                'choice_attr' => static fn (DepartmentBundle $b) => ['data-help' => trim($b->description.' ('.$b->package.')'), 'data-icon' => 'package'],
                 'query_builder' => static function (EntityRepository $r) use ($chosenBundles) {
                     $qb = $r->createQueryBuilder('b')->where('b.enabled = true')->orderBy('b.name');
 
@@ -65,7 +65,7 @@ final class ProjectType extends AbstractType
                 },
             ])
 
-            ->add('sso', EnumType::class, ['label' => false, 'class' => SsoMode::class, 'expanded' => true, 'choice_label' => static fn (SsoMode $s) => $s->label(), 'choice_attr' => static fn (SsoMode $s) => ['data-help' => $s->help()]])
+            ->add('sso', EnumType::class, ['label' => false, 'class' => SsoMode::class, 'expanded' => true, 'choice_label' => static fn (SsoMode $s) => $s->label(), 'choice_attr' => static fn (SsoMode $s) => ['data-help' => $s->help(), 'data-icon' => $s->icon()]])
             ->add('ssoHeader', TextType::class, ['label' => 'En-tête qui porte l\'identifiant', 'empty_data' => 'Auth-User'])
             ->add('oidcPortalUrl', UrlType::class, ['label' => 'Adresse du portail LemonLDAP', 'required' => false, 'default_protocol' => 'https', 'attr' => ['placeholder' => 'https://']])
             ->add('oidcClientId', TextType::class, ['label' => 'Identifiant du client', 'required' => false])
@@ -87,7 +87,7 @@ final class ProjectType extends AbstractType
                 'expanded' => true,
                 'choices' => Project::optionValues(),
                 'choice_label' => static fn (string $o) => ProjectOption::from($o)->label(),
-                'choice_attr' => static fn (string $o) => ['data-help' => ProjectOption::from($o)->help()],
+                'choice_attr' => static fn (string $o) => ['data-help' => ProjectOption::from($o)->help(), 'data-icon' => ProjectOption::from($o)->icon()],
             ])
             ->add('extraPackages', TextareaType::class, ['label' => 'Autres paquets Composer', 'required' => false, 'help' => 'Un par ligne, avec sa version si besoin : organisation/paquet:^1.0.', 'attr' => ['rows' => 3, 'class' => 'code', 'spellcheck' => 'false']]);
     }

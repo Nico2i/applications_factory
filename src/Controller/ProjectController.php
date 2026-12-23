@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\GenerationRun;
 use App\Entity\Project;
+use App\Enum\ProjectState;
 use App\Enum\RunStatus;
 use App\Form\ProjectType;
 use App\Generator\GenerationException;
@@ -22,6 +23,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\Messenger\MessageBusInterface;
 use Symfony\Component\Process\Process;
 use Symfony\Component\Routing\Attribute\Route;
@@ -30,6 +32,18 @@ use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 #[Route(name: 'project_')]
 final class ProjectController extends AbstractController
 {
+    /** Étapes de l'assistant de création : libellé du menu, icône, titre, explication. */
+    private const STEPS = [
+        'identite' => ['Projet', 'folder-kanban', 'Présentez votre projet', 'Son nom et ses versions. Tout reste modifiable jusqu\'à la génération.'],
+        'frontend' => ['Interface et options', 'app-window', 'Que doit contenir l\'application ?', 'Le type d\'interface et les briques Symfony à installer.'],
+        'bundles' => ['Bundles', 'package', 'Bundles du département', 'Chaque bundle coché est installé et configuré.'],
+        'sso' => ['Authentification', 'shield-check', 'Comment se connecte-t-on ?', 'Avec ou sans le SSO LemonLDAP.'],
+        'bases' => ['Bases de données', 'database', 'Bases de données', 'Décrivez chaque connexion une fois par environnement. La première est la connexion par défaut.'],
+        'serveurs' => ['Serveurs', 'server', 'Où installer l\'application ?', 'Elle est installée sur chaque serveur choisi, avec les bases de son environnement.'],
+        'depot' => ['Dépôt GitLab', 'git-branch', 'Où ranger le code ?', 'Le dépôt est créé puis rempli pendant la génération.'],
+        'relecture' => ['Relecture', 'clipboard-check', 'Tout est bon ?', 'Relisez vos choix avant d\'enregistrer ou de générer.'],
+    ];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Generator $generator,
@@ -40,9 +54,16 @@ final class ProjectController extends AbstractController
     }
 
     #[Route('/', name: 'index', methods: ['GET'])]
-    public function index(ProjectRepository $projects): Response
+    public function index(ProjectRepository $projects, #[MapQueryParameter] ?string $etat = null): Response
     {
-        return $this->render('project/index.html.twig', ['projects' => $projects->findBy([], ['id' => 'DESC'])]);
+        $state = ProjectState::tryFrom((string) $etat);
+        $all = $projects->findBy([], ['id' => 'DESC']);
+
+        return $this->render('project/index.html.twig', [
+            'all' => $all,
+            'state' => $state,
+            'projects' => null === $state ? $all : array_filter($all, static fn (Project $p) => $p->state() === $state),
+        ]);
     }
 
     #[Route('/projets/nouveau', name: 'new', methods: ['GET', 'POST'])]
@@ -189,7 +210,7 @@ final class ProjectController extends AbstractController
             return $this->redirectToRoute('project_show', ['id' => $project->getId()]);
         }
 
-        return $this->render('project/form.html.twig', ['form' => $form, 'project' => $project, 'gitlab_configured' => $this->gitlab->isConfigured()]);
+        return $this->render('project/form.html.twig', ['form' => $form, 'project' => $project, 'steps' => self::STEPS, 'gitlab_configured' => $this->gitlab->isConfigured()]);
     }
 
     /** Groupes proposés à la saisie ; une panne de GitLab ne doit pas bloquer le formulaire. */

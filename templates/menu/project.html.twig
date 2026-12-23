@@ -1,0 +1,19 @@
+{% set menu = menu_projects() %}
+{% set counts = count_by_state(menu) %}
+{% set current = project ?? null %}
+<h2>Projets</h2>
+<a class="btn primary wide" href="{{ path('project_new') }}">{{ icon('plus') }}Nouveau projet</a>
+<ul>
+    <li><a href="{{ path('project_index') }}"{{ route == 'project_index' and state|default(null) is null ? ' aria-current="page"' }}>{{ icon('boxes') }}Tous les projets<b>{{ menu|length }}</b></a></li>
+    {% for case in enum('App\\Enum\\ProjectState').cases %}
+        <li><a href="{{ path('project_index', {etat: case.value}) }}"{{ state|default(null) == case ? ' aria-current="page"' }}>{{ icon(case.icon) }}{{ case.plural }}<b>{{ counts[case.value] }}</b></a></li>
+    {% endfor %}
+</ul>
+{% if menu %}
+<h3>Récents</h3>
+<ul>
+    {% for item in menu|slice(0, 7) %}
+        <li><a href="{{ path('project_show', {id: item.id}) }}"{{ current and current.id == item.id ? ' aria-current="page"' }}><i class="dot {{ item.state.value }}" title="{{ item.state.label }}"></i><span class="clip">{{ item.name }}</span></a></li>
+    {% endfor %}
+</ul>
+{% endif %}

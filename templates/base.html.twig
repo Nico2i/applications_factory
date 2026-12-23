@@ -1,34 +1,56 @@
+{% set route = app.current_route ?? '' %}
+{% set area = route starts with 'server_' ? 'server' : (route starts with 'bundle_' ? 'bundle' : (route == 'settings' ? 'settings' : 'project')) %}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Projets{% endblock %} · Fabrique d'applications</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%23174a5b'/><path d='M4 12V4h8M4 8h6' stroke='white' stroke-width='2' fill='none'/></svg>">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%230b2f3a'/><path d='M7 20l9 5 9-5M7 14.500l9 5 9-5M16 7l9 4.500-9 5-9-5z' fill='none' stroke='%23f29b82' stroke-width='2.400' stroke-linejoin='round' stroke-linecap='round'/></svg>">
+    <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('app.css') }}">
+    <script>
+        document.documentElement.classList.add('js');
+        try { if (localStorage.getItem('submenu') === 'closed') document.documentElement.classList.add('submenu-closed'); } catch {}
+    </script>
     <script src="{{ asset('app.js') }}" defer></script>
 </head>
 <body>
 {% if app.user %}
-    {% set route = app.current_route ?? '' %}
-    <header class="top">
-        <a class="brand" href="{{ path('project_index') }}">Fabrique d'applications</a>
-        <nav aria-label="Navigation principale">
-            <a href="{{ path('project_index') }}"{{ route starts with 'project_' ? ' aria-current="page"' }}>Projets</a>
-            {% if is_granted('ROLE_ADMIN') %}
-                <a href="{{ path('server_index') }}"{{ route starts with 'server_' ? ' aria-current="page"' }}>Serveurs</a>
-                <a href="{{ path('bundle_index') }}"{{ route starts with 'bundle_' ? ' aria-current="page"' }}>Bundles</a>
-                <a href="{{ path('settings') }}"{{ route == 'settings' ? ' aria-current="page"' }}>Paramètres</a>
-            {% endif %}
-        </nav>
-        <span class="who">{{ app.user.userIdentifier }} <a href="{{ logout_path() }}">Se déconnecter</a></span>
-    </header>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<div class="shell">
+    <nav class="rail" aria-label="Navigation principale">
+        <a class="logo" href="{{ path('project_index') }}" aria-label="Fabrique d'applications, accueil">{{ icon('layers') }}</a>
+        <a href="{{ path('project_index') }}"{{ area == 'project' ? ' aria-current="true"' }}>{{ icon('folder-kanban') }}<span>Projets</span></a>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('server_index') }}"{{ area == 'server' ? ' aria-current="true"' }}>{{ icon('server') }}<span>Serveurs</span></a>
+            <a href="{{ path('bundle_index') }}"{{ area == 'bundle' ? ' aria-current="true"' }}>{{ icon('package') }}<span>Bundles</span></a>
+            <a href="{{ path('settings') }}"{{ area == 'settings' ? ' aria-current="true"' }}>{{ icon('settings') }}<span>Réglages</span></a>
+        {% endif %}
+        <a class="out" href="{{ logout_path() }}">{{ icon('log-out') }}<span>Quitter</span></a>
+    </nav>
+
+    <aside class="submenu" id="submenu" aria-label="Sous-menu">
+        {% block submenu %}{{ include('menu/' ~ area ~ '.html.twig') }}{% endblock %}
+        <p class="who">{{ icon('user') }} {{ app.user.userIdentifier }}</p>
+    </aside>
+
+    <div class="page">
+        <button type="button" class="toggle" data-toggle-submenu aria-controls="submenu">{{ icon('panel-left') }}<span>Sous-menu</span></button>
+        <main id="contenu">
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}<p class="flash {{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ icon(type == 'error' ? 'triangle-alert' : 'circle-check') }}<span>{{ message }}</span></p>{% endfor %}
+            {% endfor %}
+            {% block body %}{% endblock %}
+        </main>
+    </div>
+</div>
+<dialog id="confirm" aria-labelledby="confirm-text">
+    <p id="confirm-text"></p>
+    <div class="bar"><button type="button" class="btn" value="no">Annuler</button><button type="button" class="btn danger solid" value="yes">Confirmer</button></div>
+</dialog>
+{% else %}
+    {% block guest %}{% endblock %}
 {% endif %}
-<main>
-    {% for type, messages in app.flashes %}
-        {% for message in messages %}<p class="flash {{ type }}" role="{{ type == 'error' ? 'alert' : 'status' }}">{{ message }}</p>{% endfor %}
-    {% endfor %}
-    {% block body %}{% endblock %}
-</main>
 </body>
 </html>

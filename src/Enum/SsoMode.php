@@ -25,4 +25,13 @@ enum SsoMode: string
             self::Oidc => 'L\'application dialogue avec le portail LemonLDAP.',
         };
     }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::None => 'user',
+            self::Header => 'shield-check',
+            self::Oidc => 'key-round',
+        };
+    }
 }

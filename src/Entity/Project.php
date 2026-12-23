@@ -6,6 +6,7 @@ use App\Doctrine\EncryptedStringType;
 use App\Enum\DatabaseDriver;
 use App\Enum\Frontend;
 use App\Enum\ProjectOption;
+use App\Enum\ProjectState;
 use App\Enum\RunStatus;
 use App\Enum\SsoMode;
 use App\Repository\ProjectRepository;
@@ -206,6 +207,16 @@ class Project
     public function lastRun(): ?GenerationRun
     {
         return $this->runs->first() ?: null;
+    }
+
+    public function state(): ProjectState
+    {
+        return match ($this->lastRun()?->status) {
+            null => ProjectState::Draft,
+            RunStatus::Success => ProjectState::Delivered,
+            RunStatus::Failed => ProjectState::Failed,
+            default => ProjectState::Running,
+        };
     }
 
     /** Une application livrée appartient à ses développeurs : la fabrique ne la réécrit plus. */

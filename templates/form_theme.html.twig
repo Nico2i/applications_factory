@@ -27,6 +27,7 @@
         {%- for child in form %}
             <label class="choice">
                 {{ form_widget(child) }}
+                {%- if child.vars.attr['data-icon'] is defined %}{{ icon(child.vars.attr['data-icon']) }}{% endif %}
                 <span><strong>{{ child.vars.label }}</strong>{% if child.vars.attr['data-help'] is defined %}<small>{{ child.vars.attr['data-help'] }}</small>{% endif %}</span>
             </label>
         {% endfor -%}

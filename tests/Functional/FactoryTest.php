@@ -127,6 +127,28 @@ final class FactoryTest extends WebTestCase
         self::assertSame('S3cret-de-base', $project->getConnections()->first()->password);
     }
 
+    public function testTheSubmenuFollowsTheSectionAndFiltersProjects(): void
+    {
+        $this->login('ROLE_ADMIN');
+        $page = $this->client->request('GET', '/projets/nouveau');
+        // Chaque étape du sous-menu doit mener à une section du formulaire.
+        foreach ($page->filter('#submenu .wizard a')->extract(['href']) as $anchor) {
+            self::assertCount(1, $page->filter('.step'.$anchor), $anchor);
+        }
+
+        $this->submitProject([]);
+        $this->client->request('GET', '/?etat=brouillon');
+        self::assertSelectorTextContains('.card h2', 'Gestion des aides');
+        self::assertSelectorTextContains('#submenu [aria-current]', 'Brouillons');
+        $this->client->request('GET', '/?etat=livre');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.card');
+
+        $this->client->request('GET', '/serveurs?environnement=prod');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.card');
+    }
+
     public function testAServerNeedsTheDatabasesOfItsEnvironment(): void
     {
         $this->login();

@@ -1,24 +1,35 @@
 {% extends 'base.html.twig' %}
 {% block body %}
-<div class="head"><h1>Projets</h1><a class="btn primary" href="{{ path('project_new') }}">Nouveau projet</a></div>
+<header class="head">
+    <div><h1>{{ state ? 'Projets : ' ~ state.plural|lower : 'Projets' }}</h1><p>Vos applications Symfony, du brouillon à la livraison.</p></div>
+    {% if projects|length > 5 %}<label class="search">{{ icon('search') }}<span class="sr">Rechercher un projet</span><input type="search" placeholder="Rechercher un projet" data-filter=".cards .card"></label>{% endif %}
+</header>
+{% if is_granted('ROLE_ADMIN') and all|length < 3 %}
+    {% set steps = [
+        {done: gitlab_ready(), label: 'Relier GitLab', help: 'Pour créer les dépôts tout seul', url: path('settings') ~ '#gitlab', icon: 'git-branch'},
+        {done: menu_servers()|length > 0, label: 'Ajouter un serveur', help: 'Pour installer les applications', url: path('server_new'), icon: 'server'},
+        {done: menu_bundles()|length > 0, label: 'Remplir le catalogue', help: 'Avec les bundles du département', url: path('bundle_new'), icon: 'package'},
+    ] %}
+    {% if steps|filter(s => not s.done)|length %}
+    <section class="start" aria-labelledby="demarrer">
+        <h2 id="demarrer">Pour bien démarrer</h2>
+        <p>Rien d'obligatoire : un projet peut déjà être généré et téléchargé sans ces réglages.</p>
+        <ul>{% for s in steps %}<li><a href="{{ s.url }}"{{ s.done ? ' class="done"' }}>{{ icon(s.done ? 'circle-check' : s.icon) }}<span><strong>{{ s.label }}</strong><small>{{ s.done ? 'Fait' : s.help }}</small></span></a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+{% endif %}
 {% if projects %}
-<div class="panel scroll"><table>
-    <thead><tr><th>Projet</th><th>Symfony</th><th>Frontend</th><th>Serveurs</th><th>Dépôt</th><th>Génération</th></tr></thead>
-    <tbody>
+<div class="cards">
     {% for project in projects %}
-        {% set run = project.lastRun %}
-        <tr>
-            <td><a href="{{ path('project_show', {id: project.id}) }}">{{ project.name }}</a><br><code>{{ project.slug }}</code></td>
-            <td>{{ project.symfonyVersion }}</td>
-            <td>{{ project.frontend.label }}</td>
-            <td>{{ project.targets|map(t => t.server.name)|join(', ')|default('Aucun') }}</td>
-            <td>{% if project.gitlabUrl %}<a href="{{ project.gitlabUrl }}">GitLab</a>{% else %}{{ project.gitlabEnabled ? 'À créer' : 'Sans dépôt' }}{% endif %}</td>
-            <td>{% if run %}<span class="badge {{ run.status.value }}">{{ run.status.label }}</span>{% else %}<span class="badge">Brouillon</span>{% endif %}</td>
-        </tr>
+        <article class="card link">
+            <header><span class="tile {{ project.state.value }}">{{ icon(project.state.icon) }}</span><div><h2><a href="{{ path('project_show', {id: project.id}) }}">{{ project.name }}</a></h2><p><code>{{ project.slug }}</code></p></div></header>
+            <ul class="chips"><li>Symfony {{ project.symfonyVersion }}</li><li>{{ project.frontend.value == 'none' ? 'API seule' : project.frontend.label }}</li>{% if project.sso.value != 'none' %}<li>LemonLDAP</li>{% endif %}{% for name in project.connectionDrivers|map(d => d.label)|reduce((c, v) => v in c ? c : c|merge([v]), []) %}<li>{{ name }}</li>{% endfor %}</ul>
+            <footer><span class="badge {{ project.state.value }}">{{ project.state.label }}</span><span class="meta">{{ project.targets|length ? project.targets|length ~ ' serveur' ~ (project.targets|length > 1 ? 's') : 'Sans serveur' }}</span></footer>
+        </article>
     {% endfor %}
-    </tbody>
-</table></div>
+</div>
+<p class="note" data-no-result hidden>Aucun projet ne correspond à cette recherche.</p>
 {% else %}
-<p class="empty">Aucun projet pour l'instant. Créez le premier : vous relirez sa configuration avant toute génération.</p>
+<div class="empty">{{ icon('folder-kanban') }}<h2>{{ state ? 'Aucun projet dans cette catégorie' : 'Aucun projet pour l\'instant' }}</h2><p>Un assistant vous guide étape par étape. Vous relisez tout avant de lancer la génération.</p><a class="btn primary" href="{{ path('project_new') }}">{{ icon('plus') }}Créer un projet</a></div>
 {% endif %}
 {% endblock %}

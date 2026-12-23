@@ -112,7 +112,7 @@ GITLAB_TOKEN=glpat-...
 COMPOSER_VENDOR=mon-organisation
 ```
 
-Le jeton a besoin de la portée `api` et du droit de créer des projets dans les groupes visés. Un compte de service dédié est préférable. L'écran **Paramètres** contrôle la connexion.
+Le jeton a besoin de la portée `api` et du droit de créer des projets dans les groupes visés. Un compte de service dédié est préférable. L'écran **Réglages** contrôle la connexion.
 
 Le même jeton sert à Composer pour télécharger les bundles hébergés sur ce GitLab par leur adresse `https`.
 

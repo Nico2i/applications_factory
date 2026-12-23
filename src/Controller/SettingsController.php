@@ -12,8 +12,10 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SettingsController extends AbstractController
 {
     #[Route('/parametres', name: 'settings', methods: ['GET'])]
-    public function __invoke(GitlabClient $gitlab): Response
+    public function __invoke(GitlabClient $gitlab, string $sshKeyPath): Response
     {
+        $publicKey = '' !== $sshKeyPath && is_file($sshKeyPath.'.pub') ? trim((string) file_get_contents($sshKeyPath.'.pub')) : null;
+
         $user = $groups = $error = null;
         if ($gitlab->isConfigured()) {
             try {
@@ -30,6 +32,6 @@ final class SettingsController extends AbstractController
             $tools[] = ['name' => $tool, 'use' => $use, 'path' => $finder->find($tool)];
         }
 
-        return $this->render('settings.html.twig', ['gitlab' => $gitlab, 'gitlab_user' => $user, 'groups' => $groups, 'error' => $error, 'tools' => $tools]);
+        return $this->render('settings.html.twig', ['gitlab' => $gitlab, 'gitlab_user' => $user, 'groups' => $groups, 'error' => $error, 'tools' => $tools, 'public_key' => $publicKey]);
     }
 }

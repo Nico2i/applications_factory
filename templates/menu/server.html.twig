@@ -1,0 +1,18 @@
+{% set menu = menu_servers() %}
+{% set current = server ?? null %}
+<h2>Serveurs</h2>
+<a class="btn primary wide" href="{{ path('server_new') }}">{{ icon('plus') }}Ajouter un serveur</a>
+<ul>
+    <li><a href="{{ path('server_index') }}"{{ route == 'server_index' and environment|default(null) is null ? ' aria-current="page"' }}>{{ icon('server') }}Tous les serveurs<b>{{ menu|length }}</b></a></li>
+    {% for case in enum('App\\Enum\\Environment').cases %}
+        <li><a href="{{ path('server_index', {environnement: case.value}) }}"{{ environment|default(null) == case ? ' aria-current="page"' }}><i class="dot env-{{ case.value }}"></i>{{ case.label }}<b>{{ menu|filter(s => s.environment == case)|length }}</b></a></li>
+    {% endfor %}
+</ul>
+{% if menu %}
+<h3>Accès direct</h3>
+<ul>
+    {% for item in menu|slice(0, 10) %}
+        <li><a href="{{ path('server_edit', {id: item.id}) }}"{{ current and current.id == item.id ? ' aria-current="page"' }}><i class="dot env-{{ item.environment.value }}"></i><span class="clip">{{ item.name }}</span></a></li>
+    {% endfor %}
+</ul>
+{% endif %}

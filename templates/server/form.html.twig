@@ -1,16 +1,12 @@
 {% extends 'base.html.twig' %}
 {% block title %}{{ server.id ? server.name : 'Nouveau serveur' }}{% endblock %}
 {% block body %}
-<div class="head"><h1>{{ server.id ? 'Modifier le serveur' : 'Nouveau serveur' }}</h1></div>
-{{ form_start(form, {attr: {class: 'panel narrow'}}) }}
+<header class="head"><div><h1>{{ server.id ? server.name : 'Nouveau serveur' }}</h1><p>La fabrique s'y connecte en SSH, avec une clé et sans mot de passe.</p></div></header>
+{{ form_start(form, {attr: {class: 'narrow'}}) }}
     {{ form_errors(form) }}
-    <div class="grid">
-        {{ form_row(form.name) }}{{ form_row(form.environment) }}
-        {{ form_row(form.host) }}{{ form_row(form.sshPort) }}
-        {{ form_row(form.sshUser) }}{{ form_row(form.basePath) }}
-        {{ form_row(form.phpBinary) }}{{ form_row(form.webServer) }}
-        {{ form_row(form.webUser) }}
-    </div>
-    <div class="bar"><button class="btn primary">Enregistrer</button><a class="btn" href="{{ path('server_index') }}">Annuler</a></div>
+    <section class="panel"><h2>{{ icon('server') }}Identification</h2><div class="grid">{{ form_row(form.name) }}{{ form_row(form.environment) }}</div></section>
+    <section class="panel"><h2>{{ icon('plug') }}Connexion SSH</h2><div class="grid three">{{ form_row(form.host) }}{{ form_row(form.sshUser) }}{{ form_row(form.sshPort) }}</div></section>
+    <section class="panel"><h2>{{ icon('globe') }}Hébergement</h2><div class="grid">{{ form_row(form.basePath) }}{{ form_row(form.phpBinary) }}{{ form_row(form.webServer) }}{{ form_row(form.webUser) }}</div></section>
+    <div class="bar"><button class="btn primary">{{ icon('check') }}Enregistrer</button><a class="btn quiet" href="{{ path('server_index') }}">Annuler</a></div>
 {{ form_end(form) }}
 {% endblock %}

@@ -37,4 +37,17 @@ enum ProjectOption: string
             self::GitlabCi => 'Fichier .gitlab-ci.yml prêt à l\'emploi',
         };
     }
+
+    public function icon(): string
+    {
+        return match ($this) {
+            self::ApiPlatform => 'braces',
+            self::EasyAdmin => 'list-checks',
+            self::Mailer => 'mail',
+            self::Messenger => 'workflow',
+            self::Tests => 'flask-conical',
+            self::Quality => 'sparkles',
+            self::GitlabCi => 'git-branch',
+        };
+    }
 }
