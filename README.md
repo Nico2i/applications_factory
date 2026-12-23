@@ -122,7 +122,7 @@ Le même jeton sert à Composer pour télécharger les bundles hébergés sur ce
 - PHP en ligne de commande et `rsync` ; `acl` si le serveur web tourne sous un autre compte.
 - Un dossier d'applications où ce compte peut écrire.
 
-Le serveur n'a besoin ni de Composer, ni de Node.js, ni d'un accès à GitLab. Déclarez-le dans **Serveurs**, puis utilisez **Tester la connexion**.
+Le serveur n'a besoin ni de Composer, ni de Node.js, ni d'un accès à GitLab. Déclarez-le dans **Serveurs**, puis utilisez **Tester**.
 
 La fabrique refuse d'écrire dans un dossier existant qui n'est pas vide.
 Elle n'active pas l'hôte virtuel, ce qui demande des droits d'administrateur : un exemple à relire est fourni dans le dossier `deploy/` de chaque projet.
